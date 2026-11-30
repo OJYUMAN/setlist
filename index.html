@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>โหวตคัดเพลงวง</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly backstage, quick to use on a phone
+   IDEA: a handwritten setlist taped to the stage floor
+   PICTURE: the song list itself, each row a line on the setlist with 1–5 marks
+   COLOUR and TYPE: white paper, marker black, setlist red; Mitr titles, Sarabun body
+   LAYOUT: title + tabs, then the list; sticky save bar; results as a ruled ranking with a cut line */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--paper:light-dark(#ffffff,#1c1c1c);--ink:light-dark(#151515,#f2f2f2);--mute:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#e3e3e3,#2e2e2e);--red:light-dark(#d7261e,#ff5a4f);--redbg:light-dark(#fdecea,#3a1715);--ok:light-dark(#151515,#f2f2f2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,40px) max(4vw,14px) 120px}
+h1{font:600 clamp(30px,6vw,44px)/1.05 Mitr,Sarabun,sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 20px}
+.tabs{display:flex;gap:8px;border-bottom:2px solid var(--ink);margin-bottom:20px}
+.tab{font:600 16px Mitr,sans-serif;background:none;border:0;color:var(--mute);padding:10px 14px;min-height:44px;cursor:pointer;border-radius:8px 8px 0 0}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tab .n{font:600 13px Sarabun;margin-inline-start:6px;opacity:.8}
+label.lbl{font-weight:700;display:block;margin-bottom:6px}
+input[type=text]{width:100%;font:16px Sarabun;padding:12px 14px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.chip{font:14px Sarabun;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:99px;padding:6px 12px;cursor:pointer}
+.legend{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin:22px 0 4px;padding-inline-start:40%}
+ol.songs{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.song{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.song .no{color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}
+.song .t{font-weight:600;font-size:17px}
+.badge{display:inline-block;font:600 12px Sarabun;color:var(--red);border:1px solid var(--red);border-radius:6px;padding:0 6px;margin-inline-start:6px;vertical-align:2px;white-space:nowrap}
+.scale{display:flex;gap:4px}
+.scale button{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:600 16px Sarabun;cursor:pointer}
+.scale button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scale button.one[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:2px solid var(--ink);padding:12px max(4vw,14px) calc(12px + env(safe-area-inset-bottom))}
+.bar .in{max-width:760px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.prog{font-weight:600}.prog small{display:block;color:var(--mute);font-weight:400}
+.save{font:600 17px Mitr,sans-serif;background:var(--red);color:#fff;border:0;border-radius:12px;padding:12px 22px;min-height:48px;cursor:pointer;white-space:nowrap}
+.save:disabled{opacity:.4;cursor:not-allowed}
+.note{border-radius:10px;padding:10px 14px;margin:14px 0;background:var(--redbg);color:var(--ink);font-size:15px}
+.note:empty{display:none}
+.rules{color:var(--mute);font-size:14px;margin:0 0 14px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:6px 6px;border-bottom:2px solid var(--ink)}
+td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.avg{display:flex;align-items:center;gap:8px}
+.avg .track{flex:1;height:10px;background:var(--line);border-radius:5px;overflow:hidden;min-width:50px}
+.avg .fill{height:100%;background:var(--ink)}
+.avg b{font-variant-numeric:tabular-nums;width:2.6em;text-align:right}
+tr.cut td{border-top:3px dashed var(--red)}
+tr.out td{color:var(--mute)}tr.out .fill{background:var(--red)}
+.st{font-weight:700;white-space:nowrap}.st.in{color:var(--ink)}.st.no{color:var(--red)}
+.voters{margin:0 0 16px}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+@media(max-width:600px){
+ .song{grid-template-columns:22px minmax(0,1fr)}.song .scale{grid-column:2}
+ .scale button{width:auto;flex:1}.scale{width:100%}
+ .legend{padding-inline-start:30px}
+ table{font-size:14px}.hide-s{display:none}
+}
+@media(prefers-reduced-motion:no-preference){.scale button{transition:background .12s,color .12s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>โหวตคัดเพลงขึ้นเวที</h1>
+  <p class="sub">17 เพลง เหลือ 15 · ให้คะแนนทุกเพลง 1–5 แล้วกดบันทึก</p>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-vote" aria-selected="true">ให้คะแนน</button>
+    <button class="tab" role="tab" id="t-res" aria-selected="false">ผลโหวต<span class="n" id="cnt"></span></button>
+  </div>
+  <div id="msg" class="note" role="status"></div>
+
+  <section id="p-vote">
+    <label class="lbl" for="name">ชื่อคุณ</label>
+    <input type="text" id="name" maxlength="30" placeholder="เช่น โอเจ" autocomplete="off">
+    <div class="chips" id="who"></div>
+    <div class="legend"><span>1 = ไม่อยากเล่น</span><span>5 = อยากเล่นมาก</span></div>
+    <ol class="songs" id="songs"></ol>
+  </section>
+
+  <section id="p-res" hidden>
+    <p class="rules">เรียงตามคะแนนเฉลี่ย ถ้าเท่ากันดูจำนวนคนที่ให้ 5 · เพลงที่มีคนให้ 1 ตั้งแต่ 2 คนขึ้นไปตกรอบ · เส้นแดงคือเส้นตัด 15 เพลง</p>
+    <p class="voters" id="voters"></p>
+    <div id="res"></div>
+  </section>
+</div>
+
+<div class="bar" id="bar"><div class="in">
+  <div class="prog" id="prog">0/17 เพลง<small>ใส่ชื่อก่อนนะ</small></div>
+  <button class="save" id="save" disabled>บันทึกคะแนน</button>
+</div></div>
+
+<script>
+{
+const SONGS=[
+ ["ไม่รักกันตอนไหน"],["เจ็บแล้วทำไมยังรัก"],["จันทร์เจ้า",2],["ศัตรูหัวใจ",2],["ดูดี"],
+ ["คืนนี้สบาย"],["สตรอง"],["พอเถอะ"],["อภิสิทธิชน"],["หวานเย็น"],
+ ["ซินเดอเรลล่า"],["หยุด"],["คิดมาก"],["ทักครับ"],["ขาหมู"],
+ ["เพลงของเรา"],["โปรดส่งใคร"]
+];
+const API_URL='/api/votes';
+const KEEP=15,VETO=2;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let scores={},votes=[],db=null,saving=false,readOnly=false;
+
+const idFor=n=>String(n).trim().toLowerCase();
+const apiOk=true;
+
+function renderSongs(){
+  $('songs').innerHTML=SONGS.map(([t,d],i)=>`<li class="song"><span class="no">${i+1}</span><span class="t">${esc(t)}${d?`<span class="badge">ถูกเสนอ ${d} ครั้ง</span>`:''}</span><div class="scale" role="group" aria-label="${esc(t)}">${[1,2,3,4,5].map(v=>`<button type="button" data-i="${i}" data-v="${v}" class="${v===1?'one':''}" aria-pressed="${scores[i]===v}">${v}</button>`).join('')}</div></li>`).join('');
+}
+function renderBar(){
+  const n=Object.keys(scores).length,name=$('name').value.trim();
+  const mine=votes.some(v=>v.id===idFor(name));
+  $('prog').innerHTML=`${n}/${SONGS.length} เพลง<small>${!name?'ใส่ชื่อก่อนนะ':n<SONGS.length?'ให้คะแนนให้ครบทุกเพลง':mine?'จะบันทึกทับคะแนนเดิมของ '+esc(name):'พร้อมบันทึก'}</small>`;
+  $('save').disabled=saving||!apiOk||!name||n<SONGS.length;
+  $('save').textContent=saving?'กำลังบันทึก…':mine?'อัปเดตคะแนน':'บันทึกคะแนน';
+}
+function renderWho(){
+  $('who').innerHTML=votes.length?votes.map(v=>`<button class="chip" type="button" data-id="${esc(v.id)}">แก้ของ ${esc(v.name)}</button>`).join(''):'';
+  $('cnt').textContent=votes.length?`(${votes.length})`:'';
+}
+function tally(){
+  const rows=SONGS.map(([t],i)=>{
+    const s=votes.map(v=>v.scores&&v.scores[i]).filter(x=>typeof x==='number'&&x>=1&&x<=5);
+    const sum=s.reduce((a,b)=>a+b,0);
+    return {t,i,avg:s.length?sum/s.length:0,fives:s.filter(x=>x===5).length,ones:s.filter(x=>x===1).length};
+  });
+  rows.forEach(r=>r.veto=r.ones>=VETO);
+  rows.sort((a,b)=>(a.veto-b.veto)||(b.avg-a.avg)||(b.fives-a.fives)||(a.ones-b.ones));
+  return rows;
+}
+function renderRes(){
+  if(!votes.length){$('voters').textContent='';$('res').innerHTML='<p class="empty">ยังไม่มีใครโหวต ส่งลิงก์ให้เพื่อนในวงได้เลย</p>';return}
+  $('voters').innerHTML=`โหวตแล้ว <b>${votes.length} คน</b>: ${votes.map(v=>esc(v.name)).join(', ')}`;
+  const rows=tally();let k=0;
+  $('res').innerHTML=`<table><thead><tr><th class="num">#</th><th>เพลง</th><th>เฉลี่ย</th><th class="num hide-s">ได้ 5</th><th class="num">ได้ 1</th><th>สถานะ</th></tr></thead><tbody>${rows.map(r=>{
+    const isIn=!r.veto&&k<KEEP;if(isIn)k++;
+    const cut=!r.veto&&k===KEEP&&!isIn?'':'';
+    return {r,isIn};
+  }).map((o,idx,arr)=>{
+    const {r,isIn}=o,prev=arr[idx-1];const cut=prev&&prev.isIn&&!isIn;
+    return `<tr class="${cut?'cut ':''}${isIn?'':'out'}"><td class="num">${idx+1}</td><td>${esc(r.t)}</td><td><div class="avg"><div class="track"><div class="fill" style="width:${(r.avg/5*100).toFixed(1)}%"></div></div><b>${r.avg.toFixed(2)}</b></div></td><td class="num hide-s">${r.fives}</td><td class="num">${r.ones}</td><td class="st ${isIn?'in':'no'}">${isIn?'ติดเซ็ต':r.veto?'ตกรอบ (veto)':'ไม่ติด'}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+function renderAll(){renderWho();renderBar();renderRes()}
+function msg(t){$('msg').textContent=t||''}
+function show(tab){const v=tab==='vote';$('t-vote').setAttribute('aria-selected',v);$('t-res').setAttribute('aria-selected',!v);$('p-vote').hidden=!v;$('p-res').hidden=v;$('bar').hidden=!v}
+function loadMine(){
+  const v=votes.find(x=>x.id===idFor($('name').value));
+  if(v&&v.scores){scores={};for(const[k,val]of Object.entries(v.scores)){const i=+k;if(i>=0&&i<SONGS.length&&val>=1&&val<=5)scores[i]=val}renderSongs()}
+  renderBar();
+}
+
+$('songs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;scores[+b.dataset.i]=+b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderBar()});
+$('who').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const v=votes.find(x=>x.id===b.dataset.id);if(v){$('name').value=v.name;try{localStorage.setItem('setlist-name',v.name)}catch(_){}loadMine();window.scrollTo({top:0})}});
+$('name').addEventListener('input',()=>{try{localStorage.setItem('setlist-name',$('name').value)}catch(_){}loadMine()});
+$('t-vote').addEventListener('click',()=>show('vote'));
+let loaded=false;
+async function load(){
+  if(!apiOk)return;
+  try{
+    const r=await fetch(API_URL,{cache:'no-store'});const j=await r.json();
+    votes=(j.votes||[]).map(x=>({id:idFor(x.name||''),name:String(x.name||'ไม่ระบุชื่อ').slice(0,30),scores:x.scores||{}}));
+    if(!loaded){loaded=true;msg('');if(!Object.keys(scores).length)loadMine()}
+    renderAll();
+  }catch(e){if(!loaded)msg('โหลดผลโหวตไม่ได้ เช็คว่าเชื่อม database ใน Vercel แล้ว')}
+}
+$('t-res').addEventListener('click',()=>{show('res');load()});
+$('save').addEventListener('click',async()=>{
+  const name=$('name').value.trim();if(!apiOk||!name||Object.keys(scores).length<SONGS.length)return;
+  saving=true;renderBar();msg('');
+  try{
+    const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,scores})});
+    const j=await r.json();if(!j.ok)throw 0;
+    await load();show('res');
+  }catch(e){msg('บันทึกไม่สำเร็จ ลองกดอีกครั้ง')}
+  saving=false;renderBar();
+});
+
+try{$('name').value=localStorage.getItem('setlist-name')||''}catch(_){}
+renderSongs();renderAll();
+{msg('กำลังโหลดผลโหวต…');load();setInterval(()=>{if(!document.hidden)load()},15000)}
+}
+</script>
+</body>
+</html>
